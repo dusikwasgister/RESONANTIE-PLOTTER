@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resonantie Plotter</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    
+    <style>
+        body { font-family: 'Roboto Mono', monospace; display: flex; margin: 0; height: 100vh; background: #fdfdfd; }
+        #sidebar { width: 380px; padding: 25px; background: #ffffff; box-shadow: 4px 0 15px rgba(0,0,0,0.05); z-index: 10; overflow-y: auto; border-right: 1px solid #eee; }
+        #chart { flex-grow: 1; height: 100vh; }
+        h2 { margin-top: 0; font-size: 1.3em; letter-spacing: -1px; }
+        .description { font-size: 0.8em; color: #666; margin-bottom: 25px; line-height: 1.5; }
+        .input-group { margin-bottom: 25px; }
+        label { display: block; font-size: 0.85em; margin-bottom: 5px; font-weight: bold; color: #222; }
+        .slider-desc { font-size: 0.75em; color: #888; margin-top: 4px; font-style: italic; }
+        input[type="range"] { width: 100%; cursor: pointer; accent-color: #000; }
+        input[type="text"] { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ddd; font-family: 'Roboto Mono', monospace; margin-bottom: 10px; }
+        button { width: 100%; padding: 14px; cursor: pointer; background: #000; color: white; border: none; font-family: 'Roboto Mono', monospace; font-weight: bold; margin-bottom: 10px; }
+        button:hover { background: #444; }
+        .download-btn { background: #28a745; }
+        .download-btn:hover { background: #218838; }
+        .val-display { float: right; color: #000; font-weight: bold; }
+        hr { border: 0; border-top: 1px solid #eee; margin: 25px 0; }
+        .reset-btn { background: none; color: #bbb; font-size: 0.7em; text-decoration: underline; border:none; cursor:pointer; width: auto; }
+    </style>
+</head>
+<body>
+
+<div id="sidebar">
+    <h2>RESONANTIE PLOTTER</h2>
+    <div class="description">
+        Deze plotter visualiseert resonantie (resonantie = een betekenisvolle, wederkerige relatie met de wereld 
+        die je ervaart) gehalte gebaseert op het idee van hartmut rosa (3 assen waarlangs je resonantie kan meten) 
+         Kies een naam het gene dat je wil plotten
+        voorbeeld 'van gogh' en geef invulling aan de sterkte van binding tussen jou en dit onderwerp voor elke as. Op deze manier kan je resonatie en de verhoudingen daar tussen vergelijken. (groejtes Giuseppe)
+
+
+
+    </div>
+
+    <div class="input-group">
+        <label>NAAM PUNT</label>
+        <input type="text" id="pointName" placeholder="bijv. van Gogh, Muziek, etc...">
+    </div>
+
+    <div class="input-group">
+        <label>SOCIAAL (ROOD) <span class="val-display" id="vX">1</span></label>
+        <input type="range" id="posX" min="1" max="10" value="1" oninput="updateVal('vX', this.value)">
+        <div class="slider-desc">Resoneert met en op het gebied van mensen: vriendschap, liefde en burgerschap.</div>
+    </div>
+
+    <div class="input-group">
+        <label>EXISTENTIEEL (BLAUW) <span class="val-display" id="vY">1</span></label>
+        <input type="range" id="posY" min="1" max="10" value="1" oninput="updateVal('vY', this.value)">
+        <div class="slider-desc">Resoneert met en op het gebied van het grote: religie, natuur, kunst of geschiedenis.</div>
+    </div>
+
+    <div class="input-group">
+        <label>MATERIEEL (GROEN) <span class="val-display" id="vZ">1</span></label>
+        <input type="range" id="posZ" min="1" max="10" value="1" oninput="updateVal('vZ', this.value)">
+        <div class="slider-desc">Resoneert met en op het gebied van objecten: werk of fysieke materie.</div>
+    </div>
+
+    <button onclick="addPoint()">PUNT PLOTTEN</button>
+    <button onclick="downloadImage()" class="download-btn">DOWNLOAD ALS PNG</button>
+    
+    <hr>
+    <button onclick="resetChart()" class="reset-btn">GRAFIEK LEEGMAKEN</button>
+</div>
+
+<div id="chart"></div>
+
+<script>
+    // Data object
+    let dataStore = {
+        x: [],
+        y: [],
+        z: [],
+        text: [],
+        colors: []
+    };
+
+    function updateVal(id, val) {
+        document.getElementById(id).innerText = val;
+    }
+
+    function addPoint() {
+        const xVal = parseFloat(document.getElementById('posX').value);
+        const yVal = parseFloat(document.getElementById('posY').value);
+        const zVal = parseFloat(document.getElementById('posZ').value);
+        const nameInput = document.getElementById('pointName').value;
+        const name = nameInput || "Punt " + (dataStore.x.length + 1);
+
+        // RGB Kleurberekening
+        const r = Math.round(xVal * 25.5);
+        const b = Math.round(yVal * 25.5); 
+        const g = Math.round(zVal * 25.5);
+        const color = `rgb(${r},${g},${b})`;
+
+        // Toevoegen aan dataStore
+        dataStore.x.push(xVal);
+        dataStore.y.push(yVal);
+        dataStore.z.push(zVal);
+        dataStore.text.push(name);
+        dataStore.colors.push(color);
+
+        // Input resetten
+        document.getElementById('pointName').value = "";
+        
+        renderChart();
+    }
+
+    function renderChart() {
+        const trace = {
+            x: dataStore.x,
+            y: dataStore.y,
+            z: dataStore.z,
+            text: dataStore.text,
+            mode: 'markers+text',
+            textposition: 'top center',
+            type: 'scatter3d',
+            marker: {
+                size: 12,
+                color: dataStore.colors,
+                opacity: 0.8,
+                line: { color: 'black', width: 1 }
+            }
+        };
+
+        const layout = {
+            font: { family: 'Roboto Mono, monospace' },
+            scene: {
+                xaxis: { title: 'SOCIAAL', range: [0, 10] },
+                yaxis: { title: 'EXISTENTIEEL', range: [0, 10] },
+                zaxis: { title: 'MATERIEEL', range: [0, 10] }
+            },
+            margin: { l: 0, r: 0, b: 0, t: 0 }
+        };
+
+        // Belangrijk: Plotly.react is sneller en betrouwbaarder voor updates
+        Plotly.react('chart', [trace], layout);
+    }
+
+    function downloadImage() {
+        Plotly.downloadImage('chart', {
+            format: 'png',
+            width: 1200,
+            height: 800,
+            filename: 'resonantie_plot'
+        });
+    }
+
+    function resetChart() {
+        if(confirm("Alle punten verwijderen?")) {
+            dataStore = { x: [], y: [], z: [], text: [], colors: [] };
+            renderChart();
+        }
+    }
+
+    // Teken lege grafiek bij opstarten
+    window.onload = renderChart;
+</script>
+
+</body>
+</html>
